@@ -337,91 +337,206 @@ body::before {
     position: relative;
 }
 
-/* ---------- Avatar flutuante (3D float) ---------- */
+/* =========================================================
+   AVATAR FOTOGRÁFICO — composição em 5 camadas
+   ---------------------------------------------------------
+   Da mais externa para a mais interna:
+   1. Halo radial respirante       → .avatar::after (filter: blur)
+   2. Sombra de chão pulsante      → .avatar::before
+   3. Anel cônico rotativo (borda) → .avatar (background + @property)
+   4. Foto recortada em círculo    → .avatar-img (object-fit: cover)
+   5. Reflexo especular (glass)    → .avatar-inner::after
+   ========================================================= */
+
+/* Propriedade animável: ângulo do anel cônico ao redor da foto */
+@property --avatar-angle {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+}
+
 .profile { perspective: 900px; }
 
 .avatar {
-    width: 132px;
-    height: 132px;
+    /* Tamanho ligeiramente maior para destacar a foto */
+    width: 144px;
+    height: 144px;
     margin: 0 auto var(--space-6);
     position: relative;
     border-radius: var(--radius-full);
-    background: var(--grad-brand);
+
+    /* Anel: gradiente cônico rotativo (a borda gira ao redor da foto) */
+    --avatar-angle: 0deg;
+    background:
+        conic-gradient(from var(--avatar-angle) at 50% 50%,
+            var(--primary-500)  0deg,
+            var(--violet-500)  90deg,
+            var(--cyan-400)   180deg,
+            var(--primary-400) 270deg,
+            var(--primary-500) 360deg);
     padding: 4px;
+
+    /* Sombra em camadas: fina branca por cima + glow colorido em baixo */
     box-shadow:
+        inset 0 0 0 1px hsl(0 0% 100% / 0.10),
         0 0 0 1px hsl(220 14% 100% / 0.06),
-        0 12px 32px -10px hsl(249 86% 60% / 0.45);
+        0 6px 18px hsl(249 86% 30% / 0.30),
+        0 18px 40px -12px hsl(249 86% 60% / 0.50),
+        0 28px 60px -20px hsl(262 83% 50% / 0.35);
+
     transform-style: preserve-3d;
-    animation: float 5s var(--ease-in-out) infinite;
+    cursor: pointer;
+
+    /* Animações simultâneas: flutuação 3D + rotação do anel cônico */
+    animation:
+        float 5s var(--ease-in-out) infinite,
+        avatar-ring-spin 14s linear infinite;
+
+    transition:
+        transform var(--duration-base) var(--ease-out),
+        box-shadow var(--duration-base) var(--ease-out),
+        padding   var(--duration-base) var(--ease-out);
 }
 
-/* Sombra de chão que pulsa em sincronia com a flutuação */
+/* HOVER: a foto cresce, o anel engrossa, glow se intensifica e a rotação acelera */
+.avatar:hover {
+    padding: 6px;
+    transform: translateY(-4px) scale(1.04);
+    box-shadow:
+        inset 0 0 0 1px hsl(0 0% 100% / 0.15),
+        0 0 0 1px hsl(220 14% 100% / 0.08),
+        0 10px 24px hsl(249 86% 30% / 0.45),
+        0 24px 50px -10px hsl(249 86% 60% / 0.65),
+        0 36px 70px -16px hsl(262 83% 50% / 0.50);
+    animation:
+        float 5s var(--ease-in-out) infinite,
+        avatar-ring-spin 4s linear infinite;       /* gira mais rápido no hover */
+}
+
+.avatar:hover .avatar-img {
+    filter: contrast(1.08) saturate(1.25) brightness(1.05);
+    transform: scale(1.06);
+}
+
+/* Sombra de chão pulsante (mantida) */
 .avatar::before {
     content: '';
     position: absolute;
     bottom: -22px;
     left: 50%;
-    width: 90px;
-    height: 14px;
+    width: 100px;
+    height: 16px;
     background: radial-gradient(ellipse,
         hsl(249 86% 30% / 0.55) 0%,
         hsl(249 86% 30% / 0.25) 40%,
         transparent 70%);
     border-radius: 50%;
     transform: translateX(-50%);
-    filter: blur(4px);
-    z-index: -1;
+    filter: blur(5px);
+    z-index: -2;
     animation: float-shadow 5s var(--ease-in-out) infinite;
 }
 
-@keyframes float {
-    0%, 100% {
-        transform: translateY(0) rotate(0deg);
-    }
-    25% {
-        transform: translateY(-8px) rotate(-1.2deg);
-    }
-    50% {
-        transform: translateY(-12px) rotate(0deg);
-    }
-    75% {
-        transform: translateY(-8px) rotate(1.2deg);
-    }
+/* Halo radial colorido respirando atrás do avatar */
+.avatar::after {
+    content: '';
+    position: absolute;
+    inset: -28%;
+    border-radius: var(--radius-full);
+    background:
+        radial-gradient(circle at 30% 30%, hsl(249 86% 60% / 0.45) 0%, transparent 55%),
+        radial-gradient(circle at 70% 70%, hsl(189 94% 55% / 0.35) 0%, transparent 55%),
+        radial-gradient(circle at 50% 50%, hsl(262 83% 64% / 0.30) 0%, transparent 60%);
+    filter: blur(22px);
+    opacity: 0.7;
+    z-index: -1;
+    pointer-events: none;
+    animation: avatar-halo 6s var(--ease-in-out) infinite;
 }
 
-@keyframes float-shadow {
-    0%, 100% {
-        transform: translateX(-50%) scale(1);
-        opacity: 0.9;
-    }
-    50% {
-        transform: translateX(-50%) scale(0.7);
-        opacity: 0.5;
-    }
-}
-
-/* Brilho extra no ícone interno para reforçar a sensação 3D */
-.avatar-inner i {
-    filter: drop-shadow(0 4px 8px hsl(249 86% 60% / 0.6));
-    animation: icon-glow 3s var(--ease-in-out) infinite;
-}
-
-@keyframes icon-glow {
-    0%, 100% { filter: drop-shadow(0 4px 8px hsl(249 86% 60% / 0.45)); }
-    50%      { filter: drop-shadow(0 6px 14px hsl(189 94% 55% / 0.7)); }
-}
-
+/* Inner: contêiner que recorta a foto em círculo perfeito */
 .avatar-inner {
+    position: relative;
     width: 100%;
     height: 100%;
     border-radius: var(--radius-full);
+    overflow: hidden;
     background: var(--sidebar-bg);
-    display: grid;
-    place-items: center;
-    font-size: 44px;
-    color: #fff;
-    background-image:
-        radial-gradient(circle at 30% 25%, hsl(249 86% 60% / 0.20), transparent 50%);
+    isolation: isolate;
+}
+
+/* A FOTO em si */
+.avatar-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;       /* prioriza enquadrar o rosto */
+    display: block;
+    border-radius: var(--radius-full);
+
+    /* Polimento fotográfico sutil para aparência profissional */
+    filter: contrast(1.04) saturate(1.10) brightness(1.02);
+
+    transition:
+        filter var(--duration-base) var(--ease-out),
+        transform var(--duration-base) var(--ease-out);
+}
+
+/* Reflexo especular (sheen) — simula vidro/brilho no canto superior esquerdo */
+.avatar-inner::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-full);
+    background:
+        radial-gradient(120% 80% at 25% 15%,
+            hsl(0 0% 100% / 0.35) 0%,
+            hsl(0 0% 100% / 0.10) 25%,
+            transparent 55%),
+        linear-gradient(165deg,
+            hsl(0 0% 100% / 0.08) 0%,
+            transparent 35%,
+            hsl(0 0% 0% / 0.20) 100%);
+    pointer-events: none;
+    mix-blend-mode: screen;
+    z-index: 2;
+}
+
+/* Vinheta inferior leve para dar profundidade (camada extra) */
+.avatar-inner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-full);
+    background: radial-gradient(circle at 50% 110%,
+        hsl(249 86% 30% / 0.55) 0%,
+        transparent 50%);
+    pointer-events: none;
+    z-index: 1;
+    mix-blend-mode: multiply;
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0)    rotate(0deg); }
+    25%      { transform: translateY(-8px) rotate(-1.2deg); }
+    50%      { transform: translateY(-12px) rotate(0deg); }
+    75%      { transform: translateY(-8px) rotate(1.2deg); }
+}
+
+@keyframes float-shadow {
+    0%, 100% { transform: translateX(-50%) scale(1);   opacity: 0.9; }
+    50%      { transform: translateX(-50%) scale(0.7); opacity: 0.5; }
+}
+
+@keyframes avatar-ring-spin {
+    to { --avatar-angle: 360deg; }
+}
+
+@keyframes avatar-halo {
+    0%, 100% { opacity: 0.5; transform: scale(0.95); }
+    50%      { opacity: 0.85; transform: scale(1.08); }
 }
 
 .status-dot {
@@ -433,6 +548,10 @@ body::before {
     background: var(--emerald-500);
     border: 3px solid var(--sidebar-bg);
     border-radius: var(--radius-full);
+    z-index: 3;       /* acima do reflexo/sheen do avatar */
+    box-shadow:
+        0 0 0 1px hsl(0 0% 0% / 0.30),
+        0 4px 10px hsl(160 84% 25% / 0.55);
 }
 
 .status-dot::after {
@@ -1489,7 +1608,8 @@ body::before {
 
     .avatar,
     .avatar::before,
-    .avatar-inner i,
+    .avatar::after,
+    .avatar-img,
     .name,
     .name::after,
     .name-first,
@@ -1531,4 +1651,15 @@ body::before {
     }
     .sidebar { background: #2a2f3a !important; }
     .block { page-break-inside: avoid; animation: none; }
+
+    /* Foto: força impressão das cores e remove animações */
+    .avatar,
+    .avatar-img {
+        animation: none !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+    .avatar::after,
+    .avatar-inner::before,
+    .avatar-inner::after { display: none; }
 }
