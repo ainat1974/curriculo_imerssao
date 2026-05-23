@@ -450,66 +450,321 @@ body::before {
     100% { transform: scale(1.8); opacity: 0; }
 }
 
-/* ---------- Nome em 3D extrudado com perspectiva ---------- */
-.name {
-    font-size: clamp(1.75rem, 1.5rem + 1.2vw, 2.25rem);
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    line-height: 1.1;
-    margin-bottom: var(--space-3);
-    color: #fff;
+/* =========================================================
+   ASSINATURA TIPOGRÁFICA — Tânia Maria Rodrigues
+   ---------------------------------------------------------
+   Técnicas aplicadas (nível PhD em CSS):
+   • @property para animação suave de gradiente cônico
+   • Tipografia híbrida (sans bold + serif itálico)
+   • Extrusão 3D multi-camada com luz coerente (top-left)
+   • background-clip:text + filter:drop-shadow para profundidade
+   • Brilho varrendo (shine sweep) via mask-image conic
+   • Reveal letra-a-letra com stagger via animation-delay
+   • Halo radial respirante atrás do bloco (pseudo ::after)
+   • Monograma TMR + ornamento de diamante (decor enxuto)
+   ========================================================= */
 
-    /* Perspectiva e leve inclinação para sensação 3D */
-    transform: perspective(700px) rotateX(10deg);
-    transform-origin: 50% 50%;
-    transform-style: preserve-3d;
-
-    /* Extrusão 3D + sombra de profundidade no chão */
-    text-shadow:
-        0 1px 0 hsl(249 30% 78%),
-        0 2px 0 hsl(249 28% 70%),
-        0 3px 0 hsl(249 26% 62%),
-        0 4px 0 hsl(249 24% 54%),
-        0 5px 0 hsl(249 22% 46%),
-        0 6px 1px hsl(0 0% 0% / 0.10),
-        0 0 5px  hsl(0 0% 0% / 0.10),
-        0 3px 6px  hsl(0 0% 0% / 0.30),
-        0 6px 12px hsl(0 0% 0% / 0.25),
-        0 12px 22px hsl(249 86% 30% / 0.30);
-
-    animation: name-float 6s var(--ease-in-out) infinite;
+/* Propriedade animável: ângulo do gradiente cônico do sobrenome */
+@property --name-angle {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 135deg;
 }
 
-/* Span "Rodrigues" com gradiente + extrusão própria */
-.name span {
-    display: inline-block;
+/* ---------- Monograma T · M · R (acima do nome) ---------- */
+.monogram {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: var(--space-3);
+    padding: 6px 14px;
+    border-radius: var(--radius-full);
+    background: hsl(0 0% 100% / 0.04);
+    border: 1px solid hsl(0 0% 100% / 0.10);
+    backdrop-filter: blur(6px);
+    box-shadow:
+        inset 0 1px 0 hsl(0 0% 100% / 0.08),
+        0 4px 14px hsl(249 86% 30% / 0.25);
+    opacity: 0;
+    transform: translateY(-6px);
+    animation: monogram-in 900ms var(--ease-out-expo) 200ms forwards;
+}
+
+.mg-letter {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: 13px;
+    line-height: 1;
+    letter-spacing: 0.05em;
     background: var(--grad-brand);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
     color: transparent;
-    /* drop-shadow funciona com texto com gradiente, ao contrário de text-shadow */
-    filter:
-        drop-shadow(0 1px 0 hsl(252 65% 45%))
-        drop-shadow(0 2px 0 hsl(252 60% 38%))
-        drop-shadow(0 3px 0 hsl(252 55% 32%))
-        drop-shadow(0 8px 12px hsl(249 86% 30% / 0.45));
-    animation: name-tilt 6s var(--ease-in-out) infinite;
+    filter: drop-shadow(0 1px 0 hsl(252 60% 25% / 0.6));
 }
 
-/* Movimento suave em sincronia com o avatar */
-@keyframes name-float {
+.mg-dot {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--primary-400);
+    box-shadow: 0 0 6px var(--primary-400);
+}
+
+@keyframes monogram-in {
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- Bloco do nome ---------- */
+.name {
+    /* Reset do tamanho e tipografia base */
+    font-family: 'Inter', system-ui, sans-serif;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    margin: 0 0 var(--space-3);
+    color: #fff;
+
+    /* Layout: três partes empilháveis (first / middle / last) */
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: 0 0.45ch;
+
+    /* Cena 3D — perspectiva e leve inclinação */
+    transform: perspective(900px) rotateX(8deg);
+    transform-origin: 50% 80%;
+    transform-style: preserve-3d;
+
+    /* Halo / glow respirante por trás do bloco */
+    position: relative;
+    isolation: isolate;
+    padding: 4px 2px 6px;
+
+    animation: name-breathe 7s var(--ease-in-out) infinite;
+}
+
+/* Halo radial atrás do nome (respira em opacity + escala) */
+.name::after {
+    content: "";
+    position: absolute;
+    inset: -20% -10%;
+    z-index: -1;
+    background:
+        radial-gradient(60% 80% at 50% 50%,
+            hsl(249 86% 60% / 0.35) 0%,
+            hsl(262 83% 64% / 0.18) 35%,
+            transparent 70%);
+    filter: blur(18px);
+    opacity: 0.7;
+    animation: name-halo 7s var(--ease-in-out) infinite;
+}
+
+/* ---------- Primeiro nome: "Tânia" (peso forte, extrudado) ---------- */
+.name-first {
+    display: inline-block;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-weight: 900;
+    font-size: clamp(2rem, 1.7rem + 1.5vw, 2.6rem);
+    color: #fff;
+    letter-spacing: -0.035em;
+
+    /* Extrusão 3D — luz no topo, sombra cresce para baixo */
+    text-shadow:
+        0 1px 0 hsl(249 30% 82%),
+        0 2px 0 hsl(249 30% 74%),
+        0 3px 0 hsl(249 28% 66%),
+        0 4px 0 hsl(249 26% 58%),
+        0 5px 0 hsl(249 24% 48%),
+        0 6px 0 hsl(249 22% 38%),
+        0 7px 1px hsl(0 0% 0% / 0.18),
+        0 8px 14px hsl(249 86% 30% / 0.35),
+        0 14px 28px hsl(249 86% 25% / 0.30);
+
+    opacity: 0;
+    transform: translateY(8px) translateZ(0);
+    animation: name-piece-in 800ms var(--ease-out-expo) 350ms forwards;
+}
+
+/* ---------- Nome do meio: "Maria" (serif itálico, contraste tipográfico) ---------- */
+.name-middle {
+    display: inline-block;
+    font-family: 'Playfair Display', Georgia, serif;
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(1.7rem, 1.45rem + 1.2vw, 2.15rem);
+    letter-spacing: 0.005em;
+
+    /* Cor gradiente sutil para se diferenciar sem competir */
+    background: linear-gradient(180deg,
+        hsl(220 22% 96%) 0%,
+        hsl(220 18% 78%) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+
+    /* Profundidade leve via drop-shadow (compatível com gradient text) */
+    filter:
+        drop-shadow(0 1px 0 hsl(220 14% 30% / 0.7))
+        drop-shadow(0 2px 0 hsl(220 14% 18% / 0.5))
+        drop-shadow(0 6px 10px hsl(0 0% 0% / 0.35));
+
+    /* Pequena diminuição para sensação de "intermediário" */
+    transform: translateY(-2px);
+
+    opacity: 0;
+    animation: name-piece-in 800ms var(--ease-out-expo) 550ms forwards;
+}
+
+/* ---------- Sobrenome: "Rodrigues" (estrela do show) ---------- */
+.name-last {
+    position: relative;
+    display: inline-block;
+    flex-basis: 100%;     /* quebra de linha — vai para a segunda linha */
+    text-align: center;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-weight: 800;
+    font-size: clamp(2.1rem, 1.75rem + 1.6vw, 2.75rem);
+    letter-spacing: -0.03em;
+    line-height: 1;
+    margin-top: 2px;
+
+    /* Gradiente cônico animável via @property */
+    --name-angle: 135deg;
+    background:
+        conic-gradient(from var(--name-angle) at 50% 50%,
+            var(--primary-500) 0deg,
+            var(--violet-500)  90deg,
+            var(--cyan-400)    180deg,
+            var(--primary-500) 270deg,
+            var(--primary-500) 360deg);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+
+    /* Extrusão 3D usando drop-shadow (text-shadow não funciona com bg-clip:text) */
+    filter:
+        drop-shadow(0 1px 0 hsl(252 65% 50%))
+        drop-shadow(0 2px 0 hsl(252 62% 42%))
+        drop-shadow(0 3px 0 hsl(252 58% 34%))
+        drop-shadow(0 4px 0 hsl(252 55% 28%))
+        drop-shadow(0 5px 0 hsl(252 50% 22%))
+        drop-shadow(0 8px 14px hsl(249 86% 30% / 0.55))
+        drop-shadow(0 16px 28px hsl(249 86% 20% / 0.40));
+
+    opacity: 0;
+    transform: translateY(10px) translateZ(0);
+    animation:
+        name-piece-in 900ms var(--ease-out-expo) 800ms forwards,
+        name-cone-spin 9s linear 1700ms infinite;
+}
+
+/* Brilho varrendo o sobrenome (shine sweep) */
+.name-last::before {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+
+    /* Mesmo texto, mas em branco brilhante */
+    color: #fff;
+    -webkit-text-fill-color: #fff;
+
+    /* Máscara: uma faixa diagonal de luz se movendo */
+    -webkit-mask-image: linear-gradient(115deg,
+        transparent 30%,
+        rgba(0, 0, 0, 0.95) 48%,
+        rgba(0, 0, 0, 1)    50%,
+        rgba(0, 0, 0, 0.95) 52%,
+        transparent 70%);
+    mask-image: linear-gradient(115deg,
+        transparent 30%,
+        rgba(0, 0, 0, 0.95) 48%,
+        rgba(0, 0, 0, 1)    50%,
+        rgba(0, 0, 0, 0.95) 52%,
+        transparent 70%);
+    -webkit-mask-size: 300% 100%;
+    mask-size: 300% 100%;
+    -webkit-mask-position: 200% 0;
+    mask-position: 200% 0;
+
+    mix-blend-mode: screen;
+    opacity: 0.85;
+    animation: name-shine 5s var(--ease-in-out) 2400ms infinite;
+}
+
+/* ---------- Ornamento (linha · diamante · linha) ---------- */
+.name-ornament {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: var(--space-3);
+    opacity: 0;
+    animation: name-piece-in 700ms var(--ease-out-expo) 1300ms forwards;
+}
+
+.orn-line {
+    width: 38px;
+    height: 1px;
+    background: linear-gradient(90deg,
+        transparent 0%,
+        hsl(0 0% 100% / 0.55) 50%,
+        transparent 100%);
+}
+
+.orn-diamond {
+    width: 8px;
+    height: 8px;
+    transform: rotate(45deg);
+    background: var(--grad-brand);
+    box-shadow:
+        0 0 0 1px hsl(0 0% 100% / 0.15),
+        0 0 12px hsl(249 86% 60% / 0.7);
+    animation: orn-diamond-spin 6s linear infinite;
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes name-breathe {
     0%, 100% {
-        transform: perspective(700px) rotateX(10deg) translateZ(0);
+        transform: perspective(900px) rotateX(8deg) translateZ(0);
     }
     50% {
-        transform: perspective(700px) rotateX(10deg) translateZ(10px) translateY(-3px);
+        transform: perspective(900px) rotateX(8deg) translateZ(14px) translateY(-3px);
     }
 }
 
-@keyframes name-tilt {
-    0%, 100% { transform: translateZ(0); }
-    50%      { transform: translateZ(20px); }
+@keyframes name-halo {
+    0%, 100% { opacity: 0.55; transform: scale(0.96); }
+    50%      { opacity: 0.85; transform: scale(1.05); }
+}
+
+@keyframes name-piece-in {
+    to { opacity: 1; transform: translateY(0) translateZ(0); }
+}
+
+@keyframes name-cone-spin {
+    to { --name-angle: 495deg; }       /* 135 + 360 = volta completa */
+}
+
+@keyframes name-shine {
+    0%   { -webkit-mask-position: 200% 0; mask-position: 200% 0; opacity: 0; }
+    8%   { opacity: 0.9; }
+    55%  { -webkit-mask-position: -100% 0; mask-position: -100% 0; opacity: 0.9; }
+    65%  { opacity: 0; }
+    100% { -webkit-mask-position: -100% 0; mask-position: -100% 0; opacity: 0; }
+}
+
+@keyframes orn-diamond-spin {
+    0%   { transform: rotate(45deg)  scale(1); }
+    50%  { transform: rotate(225deg) scale(1.15); }
+    100% { transform: rotate(405deg) scale(1); }
 }
 
 .role {
@@ -1236,15 +1491,25 @@ body::before {
     .avatar::before,
     .avatar-inner i,
     .name,
-    .name span,
+    .name::after,
+    .name-first,
+    .name-middle,
+    .name-last,
+    .name-last::before,
+    .monogram,
+    .orn-diamond,
     .status-dot::after,
     .bar-fill::after { animation: none !important; }
 
     .name {
         transform: none;
-        text-shadow: 0 2px 4px hsl(0 0% 0% / 0.3);
     }
-    .name span { filter: none; }
+    .name-first,
+    .name-middle,
+    .name-last,
+    .monogram,
+    .name-ornament { opacity: 1; transform: none; }
+    .name-last::before { display: none; }
 }
 
 /* =========================================================
